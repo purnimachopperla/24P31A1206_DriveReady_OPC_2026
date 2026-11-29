@@ -1,4 +1,3 @@
-
 import os
 import csv
 from typing import Literal
@@ -42,6 +41,14 @@ FLOWER_MENU = {
     "Mixed Flower Bouquet": 999,
     "Premium Wedding Bouquet": 1499
 }
+FLOWER_COLOURS = [
+    "Red",
+    "Pink",
+    "White",
+    "Yellow",
+    "Purple",
+    "Orange"
+]
 
 
 # ==========================================
@@ -84,7 +91,8 @@ def get_delivery_details() -> str:
 def save_flower_order(
     customer_name: str,
     bouquet_name: str,
-    quantity: int
+    quantity: int,
+    flower_colour: str
 ) -> str:
     """Save a customer flower order to a CSV file."""
 
@@ -97,8 +105,23 @@ def save_flower_order(
     if not matched_name:
         return "Invalid bouquet name. Order was not saved."
 
+    if not customer_name.strip():
+        return "Customer name cannot be empty."
+
     if quantity < 1:
         return "Quantity must be at least 1."
+
+    matched_colour = next(
+        (colour for colour in FLOWER_COLOURS
+         if flower_colour.strip().lower() == colour.lower()),
+        None
+    )
+
+    if not matched_colour:
+        return (
+            "Invalid flower colour. Choose from: "
+            + ", ".join(FLOWER_COLOURS)
+        )
 
     filename = "bloom_blossom_orders.csv"
 
@@ -106,6 +129,8 @@ def save_flower_order(
         os.path.exists(filename)
         and os.path.getsize(filename) > 0
     )
+
+    total = FLOWER_MENU[matched_name] * quantity
 
     with open(filename, "a", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
@@ -115,15 +140,15 @@ def save_flower_order(
                 "Customer Name",
                 "Bouquet",
                 "Quantity",
+                "Flower Colour",
                 "Total Price"
             ])
 
-        total = FLOWER_MENU[matched_name] * quantity
-
         writer.writerow([
-            customer_name,
+            customer_name.strip(),
             matched_name,
             quantity,
+            matched_colour,
             total
         ])
 
@@ -172,7 +197,8 @@ Keep answers short and friendly.
 ORDER_PROMPT = """
 You are the order assistant for Bloom & Blossom flower shop.
 
-Collect the customer's name, bouquet name and quantity.
+Collect the customer's name, bouquet name, quantity and preferred flower colour.
+Only accept these flower colours: Red, Pink, White, Yellow, Purple and Orange.
 Use get_bouquet_price to calculate the total.
 Check availability before proceeding.
 
